@@ -1,0 +1,361 @@
+{
+  "name": "LinkedIn Post Generator",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "LinkedIn Post Generator",
+        "formDescription": "My GenAI learning journey",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Topic",
+              "placeholder": "My GenAI learning journey",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e243ed8e-3536-4fcb-b1f0-475a5f59310c",
+      "name": "On form submission",
+      "webhookId": "13381579-dbee-4341-b873-0d45f5a90d87"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=={{ \"Write a professional LinkedIn post about: \" + $json.Topic + \". Create a post between 120 and 150 words. Start with a strong hook, maintain a professional and engaging tone, include one call to action, and add up to 3 relevant hashtags. Return the LinkedIn post only, without explanations or commentary.\" }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "c7b8b800-51ac-4863-9578-a98e20011ac1",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        96,
+        208
+      ],
+      "id": "329a8a5e-c9a8-4f63-9a04-74f47749cd26",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "1kul7secdjFXVEjW",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        464,
+        208
+      ],
+      "id": "1065f6e3-f442-457b-96aa-7ca2d83d77c1",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "1kul7secdjFXVEjW",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Review the LinkedIn post below.\n\nImprove it by evaluating its hook, clarity, professional tone, engagement and call to action.\n\nRewrite the post to make it more engaging, concise and authentic while preserving the original meaning and factual claims.\n\nRequirements:\n- Return exactly one final LinkedIn post.\n- Do not provide alternative versions.\n- Do not include posting tips, technical notes, explanations or commentary.\n- Keep it between 120 and 150 words.\n- Include one clear call to action.\n- Use a maximum of 3 relevant hashtags.\n\nOriginal post:\n{{ $json.output }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        592,
+        0
+      ],
+      "id": "45f8fef5-aee2-4643-b7cf-66c14ada8f0b",
+      "name": "Reviewer Agent"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "741aaaa4-e3f5-45d2-9299-404243e48f31",
+              "leftValue": "={{ $json.approved }}",
+              "rightValue": "Approve",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1408,
+        0
+      ],
+      "id": "00fcc845-1284-46f0-8230-039255b84af4",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1FLx-bFQsesRP-5Cp1iDgcfylIAP0Xhmw6MW2Sb87etE",
+          "mode": "list",
+          "cachedResultName": "LinkedIn Post Approval",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1FLx-bFQsesRP-5Cp1iDgcfylIAP0Xhmw6MW2Sb87etE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1FLx-bFQsesRP-5Cp1iDgcfylIAP0Xhmw6MW2Sb87etE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Topic": "={{ $('On form submission').first().json.Topic }}",
+            "Data": "={{ $now.toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "Final Post": "={{ $('Reviewer Agent').first().json.output }}",
+            "Status": "={{ $('If').first().json.approved }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Data",
+              "displayName": "Data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Final Post",
+              "displayName": "Final Post",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1632,
+        -96
+      ],
+      "id": "d3643af7-7b53-4ec2-a311-d9bc693cfab9",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5BNeN2iS6EBuNihN",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "sriramraghu4@gmail.com",
+        "subject": "LinkedIn Post – Approval Required",
+        "message": "={{ $json.output }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeUnit": "days"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        0
+      ],
+      "id": "9f1634ed-0fa9-4a55-a57c-ad86b602e9cc",
+      "name": "Send message and wait for response",
+      "webhookId": "a7dc761b-1ab1-4e4c-a6ef-22d9e292e7bc",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fU3bJAGaqItE7N6E",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Reviewer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Reviewer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reviewer Agent": {
+      "main": [
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message and wait for response": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ba5b6356-b39e-4644-ad5b-142aba77d53d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d9d1968989cf41529a392d5b187dbcaf1ab5f0757dda2b57fc5ba66292b8b975"
+  },
+  "nodeGroups": [],
+  "id": "XgwOK41WNi6TVnHK",
+  "tags": []
+}
